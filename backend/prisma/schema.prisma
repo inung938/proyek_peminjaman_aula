@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model aula {
+  id_aula    Int          @id @default(autoincrement())
+  nama_aula  String
+  kapasitas  Int
+  lokasi     String
+  fasilitas  String       @db.Text
+  foto       String
+  jadwal     jadwal[]
+  peminjaman peminjaman[]
+}
+
+model dokumen {
+  id_dokumen    Int        @id @default(autoincrement())
+  id_peminjaman Int
+  file_path     String
+  jenis_dokumen String
+  peminjaman    peminjaman @relation(fields: [id_peminjaman], references: [id_peminjaman], map: "Dokumen_id_peminjaman_fkey")
+
+  @@index([id_peminjaman], map: "Dokumen_id_peminjaman_fkey")
+}
+
+model jadwal {
+  id_jadwal   Int           @id @default(autoincrement())
+  id_aula     Int
+  tanggal     DateTime
+  jam_mulai   DateTime      @db.Time(0)
+  jam_selesai DateTime      @db.Time(0)
+  status      jadwal_status @default(BELUMDIMULAI)
+  aula        aula          @relation(fields: [id_aula], references: [id_aula], map: "Jadwal_id_aula_fkey")
+
+  @@index([id_aula], map: "Jadwal_id_aula_fkey")
+}
+
+model logaktivitas {
+  id_log    Int      @id @default(autoincrement())
+  id_user   Int
+  aktivitas String   @db.Text
+  waktu     DateTime @default(now())
+  user      user     @relation(fields: [id_user], references: [id_user], map: "LogAktivitas_id_user_fkey")
+
+  @@index([id_user], map: "LogAktivitas_id_user_fkey")
+}
+
+model notifikasi {
+  id_notifikasi Int      @id @default(autoincrement())
+  id_user       Int
+  pesan         String   @db.Text
+  status_baca   Boolean  @default(false)
+  tanggal       DateTime @default(now())
+  user          user     @relation(fields: [id_user], references: [id_user], map: "Notifikasi_id_user_fkey")
+
+  @@index([id_user], map: "Notifikasi_id_user_fkey")
+}
+
+model peminjaman {
+  id_peminjaman     Int               @id @default(autoincrement())
+  id_user           Int
+  id_aula           Int
+  tanggal_mulai     DateTime
+  tanggal_selesai   DateTime
+  keperluan         String
+  status            peminjaman_status @default(PROSES)
+  tanggal_pengajuan DateTime          @default(now())
+  dokumen           dokumen[]
+  aula              aula              @relation(fields: [id_aula], references: [id_aula], map: "Peminjaman_id_aula_fkey")
+  user              user              @relation(fields: [id_user], references: [id_user], map: "Peminjaman_id_user_fkey")
+
+  @@index([id_aula], map: "Peminjaman_id_aula_fkey")
+  @@index([id_user], map: "Peminjaman_id_user_fkey")
+}
+
+model pengumuman {
+  id_pengumuman Int      @id @default(autoincrement())
+  judul         String
+  isi           String   @db.Text
+  tanggal       DateTime @default(now())
+}
+
+model user {
+  id_user      Int            @id @default(autoincrement())
+  nama         String
+  nim          String         @unique(map: "User_nim_key")
+  email        String         @unique(map: "User_email_key")
+  password     String
+  role         user_role      @default(USER)
+  logaktivitas logaktivitas[]
+  notifikasi   notifikasi[]
+  peminjaman   peminjaman[]
+}
+
+enum jadwal_status {
+  BELUMDIMULAI
+  BERLANGSUNG
+  SELESAI
+}
+
+enum user_role {
+  ADMIN
+  USER
+}
+
+enum peminjaman_status {
+  PROSES
+  DITERIMA
+  DITOLAK
+}
